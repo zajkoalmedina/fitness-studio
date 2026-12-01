@@ -168,7 +168,7 @@
       ${FS.pristupCard ? FS.pristupCard(u) : ''}
       <div class="stats"><div class="stat"><b>${logs.length}</b><span>treninga</span></div><div class="stat"><b>${Store.weekCount(u.id)}</b><span>ove sedmice</span></div><div class="stat"><b>${wpts.length ? wpts[wpts.length - 1].y : '–'}</b><span>težina (kg)</span></div></div>
       <div class="card"><h3>Programi klijenta / klijentice</h3>
-        ${Store.userPrograms(u).map((x) => h`<div class="row between" style="padding:6px 0"><a href="#/program/${x.id}?k=${u.id}" class="grow"><b style="color:var(--cream)">${x.naziv}</b><div class="small">${FS.accessLabel(x, u)}</div></a><a class="btn sm" href="#/trener/dan/${x.id}?k=${u.id}">Treninzi</a>${FS.access(u, x).trajno ? '' : h`<button class="btn sm" data-act="renew" data-id="${x.id}">Produži</button>`}<button class="icon-btn" data-act="unassign" data-id="${x.id}" aria-label="Ukloni">${icon('trash')}</button></div>`)}
+        ${Store.userPrograms(u).map((x) => h`<div class="row between" style="padding:6px 0"><a href="#/program/${x.id}?k=${u.id}" class="grow"><b style="color:var(--cream)">${x.naziv}</b><div class="small">${FS.accessLabel(x, u)}</div></a><a class="btn sm" href="#/trener/dan/${x.id}?k=${u.id}">Treninzi</a>${FS.access(u, x).trajno ? '' : h`<button class="btn sm" data-act="renew" data-id="${x.id}">Produži</button>`}${x.tip === 'individualni' && !x.kond ? h`<button class="btn sm" data-act="nastavak" data-id="${x.id}">Nastavak +4 sed.</button>` : ''}<button class="icon-btn" data-act="unassign" data-id="${x.id}" aria-label="Ukloni">${icon('trash')}</button></div>`)}
         ${(u.programi || []).length ? '' : h`<p class="muted">Nema dodijeljenih programa.</p>`}
         <div class="small muted mt-s">Dodijeli klijentici:</div><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="dcijeli">Cijeli programi</button><button class="btn sm" data-act="dpojed">Pojedinačni treninzi</button><button class="btn sm" data-act="dkond">Kondicija</button></div>
         <a class="btn sm block mt-s" href="#/trener/program/novi?za=${u.id}">+ Napravi individualni program</a>
@@ -219,6 +219,13 @@
           cp.naziv = String(src.naziv).replace(/^(Teretana|Kućni treninzi|Kuća|Kod kuće|Biblioteka)\s·\s/, ''); cp.opis = 'Individualni program prilagođen tebi.';
           Store.db.programi.push(cp); v = cp.id; }
         u.programi.push(v); (u.dodijeljeno = u.dodijeljeno || []).push(v); (u.pstart = u.pstart || {})[v] = today(); Store.save(); toast('Program dodijeljen (klijentica ga vidi kao svoj program).'); rr(); },
+      'click:nastavak': async (b) => {
+        const pr = Store.program(b.dataset.id); if (!pr) return;
+        const N = parseInt(pr.sedmica, 10) || 1;
+        if (!(await confirmSheet({ title: 'Nastavak programa?', text: 'Program se produžuje sa ' + N + ' na ' + (N + 4) + ' sedmica. Vježbe, serije, ponavljanja i težine iz 3. sedmice se kopiraju u sedmice ' + (N + 1) + ' do ' + (N + 4) + ', a poslije ih možeš mijenjati u "Treninzi" za svaku sedmicu.', ok: 'Nastavi' }))) return;
+        const r = FS.nastaviProgram(u, pr, 4, 3);
+        toast('Program produžen na ' + r.nova + ' sedmica. Težine iz 3. sedmice upisane: ' + r.kg + '.'); rr();
+      },
       'click:unassign': (b) => { u.programi = u.programi.filter((x) => x !== b.dataset.id); Store.save(); rr(); },
       'click:savenote': () => { u.biljeska = $('[data-act=note]', el).value.slice(0, 1500); Store.save(); toast('Bilješka sačuvana.'); },
       'submit:reply': (f) => { const t = String(formData(f).t || '').trim(); if (t.length < 2) { toast('Napiši odgovor.'); return; } const m = Store.db.poruke.find((x) => x.id === f.dataset.id); m.odgovor = t.slice(0, 1500); m.status = 'obradjeno'; Store.save(); toast('Odgovor poslan.'); rr(); },

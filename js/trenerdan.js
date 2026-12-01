@@ -118,3 +118,27 @@
     });
   };
 })();
+
+/* nastavak programa: produži za `dodaj` sedmica i prepiši vježbe/serije/ponavljanja/težine iz sedmice `izvor` u nove sedmice (kasnije se mijenjaju po sedmici) */
+(function () {
+  const FS = window.FS;
+  FS.nastaviProgram = (u, p, dodaj, izvor) => {
+    const Store = FS.Store, N = Math.max(1, parseInt(p.sedmica, 10) || 1), nova = N + dodaj, src = Math.min(izvor, N);
+    const logs = Store.logsOf(u.id).filter((l) => l.programId === p.id && FS.weekZaDatum(u, p, l.datum) === src);
+    const topKg = (id) => { let m = 0; logs.forEach((l) => l.vjezbe.forEach((v) => { if (v.id === id) v.serije.forEach((z) => { if (+z.kg > m) m = +z.kg; }); })); return m; };
+    const dani = FS.weekDays(p, src); let kgN = 0;
+    p.sedmica = nova;
+    (p.dani || []).forEach((d, di) => d.vj.forEach((x, xi) => {
+      const sv = dani[di] && dani[di].vj.find((y) => y.id === x.id) || null; if (!sv) return;
+      const kg = sv.kgw > 0 ? +sv.kgw : topKg(x.id);
+      x.wo = x.wo || {};
+      for (let w = N + 1; w <= nova; w++) {
+        if (FS.weekInfo(p, w).deload || x.wo[w]) continue;
+        x.wo[w] = { s: sv.s, r: sv.r }; if (kg > 0) { x.wo[w].kg = kg; }
+      }
+      if (kg > 0) kgN++;
+    }));
+    Store.save();
+    return { nova, kg: kgN };
+  };
+})();
