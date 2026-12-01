@@ -258,11 +258,11 @@
           <div class="grid3"><label class="field"><span>Nivo</span><select data-act="f" data-k="nivo">${opts(FS.NIVOI, P.nivo)}</select></label><label class="field"><span>Sedmica</span><input data-act="f" data-k="sedmica" inputmode="numeric" value="${P.sedmica}"></label><label class="field"><span>Dana/sed.</span><input data-act="f" data-k="dana" inputmode="numeric" value="${P.dana}"></label></div>
           <div class="grid2"><label class="field"><span>Vrsta</span><select data-act="f" data-k="tip" ${builtin ? 'disabled' : ''}>${opts([['gotov', 'Gotov program (prodaja)'], ['individualni', 'Individualni']], P.tip)}</select></label><label class="field"><span>Cijena (${config.valuta})</span><input data-act="f" data-k="cijena" inputmode="decimal" value="${P.cijena}"></label></div>
           <label class="check"><input type="checkbox" data-act="shop" ${P.uShopu ? 'checked' : ''}><span>Prikaži u prodaji (Programi)</span></label>
-          <div class="divider"></div><h3>Periodizacija i deload</h3>
-          <div class="grid2"><label class="field"><span>Periodizacija</span><select data-act="pt">${opts(FS.PER_TIPOVI, FS.perOf(P).tip)}</select></label><label class="field"><span>Deload</span><select data-act="pd">${opts(FS.DELOAD_OPC, String(FS.perOf(P).deload))}</select></label></div>
+          <div class="divider"></div><h3>Periodizacija</h3>
+          <label class="field"><span>Periodizacija</span><select data-act="pt">${opts(FS.PER_TIPOVI, FS.perOf(P).tip)}</select></label>
           <p class="small">${FS.PER_OPIS[FS.perOf(P).tip]}${FS.perOf(P).deload ? ' ' + FS.DELOAD_OPIS : ''}</p>
-          <div class="row wrap mt-s mb"><button type="button" class="btn sm" data-act="presetlin">Linearna + deload 4.</button><button type="button" class="btn sm" data-act="presetpump">Pump hipertrofija (4 sedmice)</button></div>
-          <div class="row wrap">${Array.from({ length: parseInt(P.sedmica, 10) || 1 }, (_, i) => { const x = FS.weekInfo(P, i + 1); return h`<span class="pill" title="${x.faza}">${i + 1}. ${x.deload ? 'deload' : x.faza.toLowerCase()}</span>`; })}</div></div>
+          <div class="row wrap mt-s mb"><button type="button" class="btn sm" data-act="presetlin">Linearna</button><button type="button" class="btn sm" data-act="presetpump">Pump hipertrofija (4 sedmice)</button></div>
+          <div class="row wrap">${Array.from({ length: parseInt(P.sedmica, 10) || 1 }, (_, i) => { const x = FS.weekInfo(P, i + 1); return h`<span class="pill" title="${x.faza}">${i + 1}. ${x.faza.toLowerCase()}</span>`; })}</div></div>
         <div class="card"><div class="eyebrow">Direktnih serija sedmično (sedmica 1)</div><div class="row wrap mt-s">${FS.MISICI.map((m) => [m, FS.weekVolume(P, 1)[m]]).filter((x) => x[1] > 0).map(([m, v]) => h`<span class="pill">${m} <b>${v}</b></span>`)}</div><p class="small mt-s">Pregledni okvir: oko 10 do 20 serija po mišićnoj grupi sedmično za rast, početnicama dovoljno 6 do 10.</p></div>
         ${P.dani.map((d, di) => h`<div class="card"><div class="row"><input data-act="dn" data-di="${di}" value="${d.naziv}" maxlength="60" class="grow">${isNew ? '' : h`<a class="btn sm" href="#/trener/dan/${P.id}?d=${di}&w=1">Otvori</a>`}<button class="icon-btn" data-act="rmday" data-di="${di}" aria-label="Ukloni dan">${icon('trash')}</button></div>
           ${d.vj.map((x, xi) => h`<div class="card flat" style="margin:10px 0 0;padding:10px;${x.p === 0 ? 'border-left:4px solid var(--beige)' : (xi > 0 && d.vj[xi - 1].p === 0 ? 'border-left:4px solid var(--beige)' : '')}">
@@ -285,8 +285,8 @@
       'input:f': (t) => { P[t.dataset.k] = t.value; },
       'change:f': (t) => { P[t.dataset.k] = t.value; },
       'change:shop': (t) => { P.uShopu = t.checked; },
-      'click:presetlin': () => { P.per = { tip: 'linearna', deload: 4 }; draw(); toast('Linearna periodizacija s deloadom svake 4. sedmice.'); },
-      'click:presetpump': () => { P.per = { tip: 'pump', deload: 4 }; P.sedmica = 4; draw(); toast('Pump plan: 4 sedmice, zadnja je deload.'); },
+      'click:presetlin': () => { P.per = { tip: 'linearna', deload: 0 }; draw(); toast('Linearna periodizacija, bez deloada.'); },
+      'click:presetpump': () => { P.per = { tip: 'pump', deload: 0 }; P.sedmica = 4; draw(); toast('Pump plan: 4 sedmice, bez deloada.'); },
       'change:pt': (t) => { P.per = { tip: t.value, deload: FS.perOf(P).deload }; draw(); },
       'change:pd': (t) => { P.per = { tip: FS.perOf(P).tip, deload: parseInt(t.value, 10) || 0 }; draw(); },
       'input:dn': (t) => { P.dani[t.dataset.di].naziv = t.value; },
@@ -299,7 +299,7 @@
       'change:xss': (t) => { const x = P.dani[t.dataset.di].vj[t.dataset.xi]; if (t.checked) { x.p = 0; x.ss = true; delete x.fix; delete x.pfix; } else { delete x.p; delete x.ss; } draw(); },
       'click:xup': (t) => { const a = P.dani[t.dataset.di].vj, i = +t.dataset.xi; if (i > 0) { [a[i - 1], a[i]] = [a[i], a[i - 1]]; draw(); } },
       'click:xdn': (t) => { const a = P.dani[t.dataset.di].vj, i = +t.dataset.xi; if (i < a.length - 1) { [a[i + 1], a[i]] = [a[i], a[i + 1]]; draw(); } },
-      'click:newex': (t) => { const di = +t.dataset.di; exSheet(null, () => { const l = (Store.db.vjezbeNove || []).slice(-1)[0]; if (l) { P.dani[di].vj.push({ id: l.id, s: 3, r: '10', n: '' }); } draw(); }); },
+      'click:newex': (t) => { const di = +t.dataset.di; exSheet(null, () => { const l = (Store.db.vjezbeNove || []).slice(-1)[0]; if (l) { P.dani[di].vj.push({ id: l.id, s: 3, r: '10', n: '', dod: FS.today() }); } draw(); }); },
       'click:addex': (t) => {
         const di = +t.dataset.di; let g = 'Sve', qs = '';
         const list = () => Store.exercises().filter((e) => (g === 'Sve' || e.grupa === g) && (!qs || (e.naziv + ' ' + e.grupa).toLowerCase().includes(qs.toLowerCase())));
@@ -308,7 +308,7 @@
           <div class="chips mb">${['Sve', ...FS.GRUPE].map((x) => h`<button class="chip ${x === 'Sve' ? 'on' : ''}" data-act="pg" data-v="${x}">${x}</button>`)}</div><div id="pl">${FS.raw(rows())}</div>`, (sh) => bind(sh, {
           'input:pq': (i) => { qs = i.value; $('#pl', sh).innerHTML = rows(); },
           'click:pg': (b) => { g = b.dataset.v; sh.querySelectorAll('[data-act=pg]').forEach((c) => c.classList.toggle('on', c === b)); $('#pl', sh).innerHTML = rows(); },
-          'click:pickex': (b) => { P.dani[di].vj.push({ id: b.dataset.id, s: 3, r: '10', n: '' }); closeSheet(); draw(); }
+          'click:pickex': (b) => { P.dani[di].vj.push({ id: b.dataset.id, s: 3, r: '10', n: '', dod: FS.today() }); closeSheet(); draw(); }
         }));
       },
       'click:rmex': (t) => { P.dani[t.dataset.di].vj.splice(+t.dataset.xi, 1); draw(); },

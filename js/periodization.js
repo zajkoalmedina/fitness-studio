@@ -7,13 +7,13 @@
     ['linearna', 'Linearna – intenzitet raste, volumen pada'],
     ['blok', 'Blok – akumulacija pa intenzifikacija'],
     ['valovita', 'Valovita – teški, srednji i lagani dani'],
-    ['pump', 'Pump hipertrofija – adaptacija, progresija, pump serije, deload']
+    ['pump', 'Pump hipertrofija – adaptacija, progresija, pump serije']
   ];
   FS.PER_OPIS = {
     nema: 'Isti broj serija i ponavljanja svake sedmice. Napredak ide povećanjem težine kad ti postane lako.',
     linearna: 'Kroz sedmice postepeno raste težina, a ponavljanja i serije lagano padaju. Pogodno za pripremu snage.',
     blok: 'Prvi blok (akumulacija): volumen postepeno raste uz istu težinu. Drugi blok (intenzifikacija): težina raste, volumen pada.',
-    pump: 'Hipertrofija u 4 sedmice: 1. adaptacija i tehnika (10–15 ponavljanja), 2. progresivno opterećenje (8–12), 3. veći stimulans s pump serijama 15–25 ponavljanja na kraju treninga (drop set), 4. deload.',
+    pump: 'Hipertrofija u 4 sedmice: 1. adaptacija i tehnika (10–15 ponavljanja), 2. progresivno opterećenje (8–12), 3. veći stimulans s pump serijama 15–25 ponavljanja na kraju treninga (drop set), 4. još jedna pump sedmica, malo teže.',
     valovita: 'Unutar sedmice se smjenjuju teški dan (manje ponavljanja, veća težina), srednji dan i lagani dan (više ponavljanja, manja težina).'
   };
   FS.DELOAD_OPC = [['0', 'Bez deloada'], ['3', 'Svake 3. sedmice'], ['4', 'Svake 4. sedmice'], ['5', 'Svake 5. sedmice'], ['6', 'Svake 6. sedmice']];
@@ -28,13 +28,13 @@
   };
   const hasTimeUnit = (r) => /\bs\b|min|×|x\s?\d/.test(String(r));
 
-  /* individualni programi (online i personalni klijenti) po defaultu: linearna periodizacija + deload svake 4. sedmice */
+  /* individualni programi (online i personalni klijenti) po defaultu: linearna periodizacija. Deload se ne koristi (trenerica ne želi deload sedmice). */
   FS.perOf = (p) => {
     const cu = FS.perKlijent || (FS.Auth && FS.Auth.user && FS.Auth.user());
     const ov = p && cu && cu.role !== 'trener' && cu.perOver && cu.perOver[p.id];
-    if (ov) return { tip: ov.tip || 'nema', deload: parseInt(ov.deload, 10) || 0 };
+    if (ov) return { tip: ov.tip || 'nema', deload: 0 };
     const ind = !!p && p.tip === 'individualni' && !p.per;
-    return { tip: (p && p.per && p.per.tip) || (ind ? 'linearna' : 'nema'), deload: parseInt(p && p.per && p.per.deload, 10) || (ind ? 4 : 0) };
+    return { tip: (p && p.per && p.per.tip) || (ind ? 'linearna' : 'nema'), deload: 0 };
   };
 
   /* trenerica je za program (ili za ovu klijenticu) izabrala periodizaciju/deload: opterećene vježbe tada prate sedmice i kad su zadane kao „fiksne“ */
@@ -64,7 +64,7 @@
   /* informacije o sedmici (1..sedmica) */
   FS.weekInfo = (p, week) => {
     const per = FS.perOf(p), N = Math.max(1, parseInt(p.sedmica, 10) || 1), w = Math.min(Math.max(1, week | 0), N), D = per.deload;
-    const isDeload = D > 0 && w % D === 0;
+    const isDeload = false;
     let T = 0, t = 0;
     for (let i = 1; i <= N; i++) { if (!(D > 0 && i % D === 0)) { T++; if (i <= w) t++; } }
     const x = T > 1 ? Math.max(0, (t - 1) / (T - 1)) : 0;

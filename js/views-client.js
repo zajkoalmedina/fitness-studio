@@ -251,8 +251,8 @@
         }).filter((v) => v.serije.length);
         if (!vj.length) { er.textContent = 'Označi barem jednu završenu seriju (✓) s brojem ponavljanja.'; er.hidden = false; return; }
         const before = Store.best(u.id);
-        const log = { id: uid(), ts: Date.now(), userId: u.id, datum: today(), programId: d.programId, dan: d.dan, trajanje: Math.min(600, Math.max(1, num(x.tr) || 1)), rpe: num(x.rpe) || null, biljeska: String(x.b || '').slice(0, 500), vjezbe: vj };
-        if (d.editId) { const ol = Store.db.logs.find((l) => l.id === d.editId); if (ol) { log.id = ol.id; log.datum = ol.datum; Object.assign(ol, log); } else Store.db.logs.push(log); } else Store.db.logs.push(log);
+        const log = { id: uid(), ts: Date.now(), userId: u.id, datum: today(), programId: d.programId, dan: d.dan, trajanje: Math.min(600, Math.max(1, num(x.tr) || 1)), rpe: num(x.rpe) || null, biljeska: String(x.b || '').slice(0, 500), vjezbe: vj, sed: d.q && +d.q.w > 0 ? +d.q.w : undefined };
+        if (d.editId) { const ol = Store.db.logs.find((l) => l.id === d.editId); if (ol) { log.id = ol.id; log.datum = ol.datum; if (ol.sed) log.sed = ol.sed; Object.assign(ol, log); } else Store.db.logs.push(log); } else Store.db.logs.push(log);
         Store.save(); Store.draft.clear(); d = null;
         const after = Store.best(u.id), pr = Object.keys(after).filter((k) => before[k] && after[k].kg > before[k].kg);
         toast(pr.length ? `Trening sačuvan. Novi lični rekord: ${(Store.ex(pr[0]) || { naziv: pr[0] }).naziv}!` : 'Trening sačuvan. Bravo!');

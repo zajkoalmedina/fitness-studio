@@ -43,7 +43,7 @@
         ['Šta je progresivno opterećenje', 'Tijelu povremeno damo malo veći izazov: nešto više kilograma, ponavljanja ili serija. Tako napredak ne stoji.'],
         ['Jednostavno pravilo', 'Kad lijepo odradiš sve serije do gornje granice ponavljanja, povećaj težinu. U aplikaciji dobijaš prijedlog težine na osnovu prošlog treninga.'],
         ['Ne mora svaki dan biti rekord', 'Ima dana kad je teg težak samo zato što je ponedjeljak. Tada ostani na istoj težini i drži tehniku.'],
-        ['Lakša sedmica je dio plana', 'Povremeno planiram deload da se tijelo oporavi i nastavi dalje.']
+
       ],
       u: 'Malo više, malo po malo, uz dobru tehniku.',
       cta: 'Želiš da pratim tvoj napredak? Javi se.' },
@@ -126,3 +126,6 @@
     FS.bind(el, { 'click:lead': () => FS.openLead('') });
   };
 })();
+
+/* deload se ne koristi: sakrij članak o deloadu */
+if (window.FS && FS.BLOG) FS.BLOG = FS.BLOG.filter((b) => b.id !== 'deload');
