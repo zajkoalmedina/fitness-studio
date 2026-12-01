@@ -72,6 +72,7 @@
             ${(() => { const lv = dlog && dlog.vjezbe.filter((z) => z.id === x.id)[(used[x.id] = (used[x.id] || 0) + 1) - 1]; if (lv) { return lv.serije.map((z, si) => h`<div class="setrow"><span class="n">${si + 1}</span><input readonly value="${z.kg || ''}" placeholder="0"><input readonly value="${z.rep || ''}" placeholder="0"><button class="ok on" type="button" tabindex="-1" aria-hidden="true">✓</button></div>`); } return Array.from({ length: x.s }, (_, si) => h`<div class="setrow"><span class="n">${si + 1}</span><input readonly value="${sug ? sug : (last && last[si] && last[si].kg ? last[si].kg : '')}" placeholder="0"><input readonly value="${parseInt(x.r, 10) || ''}" placeholder="0"><button class="ok" type="button" tabindex="-1" aria-hidden="true">✓</button></div>`); })()}
             ${b ? h`<details class="mt-s"><summary style="cursor:pointer"><b>Uredi vježbu</b></summary>
               <div class="row mt-s"><select data-act="xe" data-i="${bi}" class="grow">${opts(exOpts, b.id)}</select><button class="icon-btn" data-act="xup" data-i="${bi}" aria-label="Gore">↑</button><button class="icon-btn" data-act="xdn" data-i="${bi}" aria-label="Dolje">↓</button><button class="icon-btn" data-act="rm" data-i="${bi}" aria-label="Ukloni">✕</button></div>
+              <div class="card flat mt-s" style="padding:10px"><b class="small">Zamijeni vježbu samo za sedmicu ${week}</b><div class="small muted">Ostale sedmice ostaju iste. Gornji izbor mijenja vježbu u svim sedmicama.</div><select data-act="xwe" data-i="${bi}" class="mt-s" style="width:100%">${opts(exOpts, x.id)}</select></div>
               <div class="grid3 mt-s"><label class="field" style="margin:0"><span>Serije</span><input data-act="xs" data-i="${bi}" inputmode="numeric" value="${b.s}"></label><label class="field" style="margin:0;grid-column:span 2"><span>Ponavljanja</span><input data-act="xr" data-i="${bi}" value="${b.r}" maxlength="30"></label></div>
               <div class="grid2 mt-s"><label class="field" style="margin:0"><span>Pauza (s)</span><input data-act="xp" data-i="${bi}" inputmode="numeric" placeholder="auto" value="${(b.fix || b.pfix) && b.p != null && b.p !== 0 ? b.p : ''}"></label><label class="check" style="margin:0;align-self:end"><input type="checkbox" data-act="xds" data-i="${bi}" ${b.ds ? 'checked' : ''}><span>Drop set</span></label></div>
               <label class="check mt-s"><input type="checkbox" data-act="xpump" data-i="${bi}" ${b.pump ? 'checked' : ''}><span>Pump vježba (15–25 ponavljanja u pump sedmici)</span></label>
@@ -90,6 +91,13 @@
     bind(el, {
       'click:wk': (t) => { week = +t.dataset.w; draw(); },
       'click:dy': (t) => { di = +t.dataset.i; draw(); },
+      'change:xwe': (t) => {
+        const x = B(t), N = Math.max(1, parseInt(P.sedmica, 10) || 1), old = x.kw && x.kw.length ? x.kw : null;
+        const kw = Array.from({ length: N }, (_, i) => old ? { ...old[i % old.length] } : { id: x.id, r: x.r, s: x.s, p: x.p });
+        kw[week - 1] = { ...kw[week - 1], id: t.value };
+        if (kw.every((k) => k.id === x.id && (!old || !k.n))) delete x.kw; else x.kw = kw;
+        mark(); draw();
+      },
       'change:xe': (t) => { B(t).id = t.value; mark(); draw(); },
       'input:xs': (t) => { B(t).s = parseInt(t.value, 10) || 0; mark(); },
       'input:xr': (t) => { B(t).r = t.value; mark(); },
