@@ -224,7 +224,7 @@
         const N = parseInt(pr.sedmica, 10) || 1;
         if (!(await confirmSheet({ title: 'Nastavak programa?', text: 'Program se produžuje sa ' + N + ' na ' + (N + 4) + ' sedmica. Vježbe, serije, ponavljanja i težine iz 3. sedmice se kopiraju u sedmice ' + (N + 1) + ' do ' + (N + 4) + ', a poslije ih možeš mijenjati u "Treninzi" za svaku sedmicu.', ok: 'Nastavi' }))) return;
         const r = FS.nastaviProgram(u, pr, 4, 3);
-        toast('Program produžen na ' + r.nova + ' sedmica. Težine iz 3. sedmice upisane: ' + r.kg + '.'); rr();
+        toast('Program produžen na ' + r.nova + ' sedmica. Klijentica je sada u ' + r.sad + '. sedmici. Težine iz 3. sedmice upisane: ' + r.kg + '.'); rr();
       },
       'click:unassign': (b) => { u.programi = u.programi.filter((x) => x !== b.dataset.id); Store.save(); rr(); },
       'click:savenote': () => { u.biljeska = $('[data-act=note]', el).value.slice(0, 1500); Store.save(); toast('Bilješka sačuvana.'); },

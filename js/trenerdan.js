@@ -138,7 +138,10 @@
       }
       if (kg > 0) kgN++;
     }));
+    /* poslije završene sedmice N klijentica je sada u sedmici N+1: ako datum to ne pokazuje (pauza), pomjeri početak programa */
+    let sad = FS.weekZaDatum(u, p, FS.today());
+    if (sad < N + 1) { const d = new Date(FS.today() + 'T12:00:00'); d.setDate(d.getDate() - N * 7); (u.pstart = u.pstart || {})[p.id] = d.toISOString().slice(0, 10); sad = FS.weekZaDatum(u, p, FS.today()); }
     Store.save();
-    return { nova, kg: kgN };
+    return { nova, kg: kgN, sad };
   };
 })();
