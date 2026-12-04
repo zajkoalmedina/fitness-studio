@@ -54,7 +54,7 @@
       const dn0 = days[di] && days[di].naziv, dlog = wLogs(week).filter((l) => l.dan === dn0).sort((a, b) => (a.datum < b.datum ? 1 : -1))[0] || null;
       const used = {}, onl = !!(kl && FS.vrsta && FS.vrsta(kl) === 'online' && dlog);
       const lc = {}, pc = {}, doneEx = (z) => z.serije.some((s) => +s.rep > 0 || +s.kg > 0);
-      if (dlog) dlog.vjezbe.forEach((z) => { if (doneEx(z)) lc[z.id] = (lc[z.id] || 0) + 1; });
+      if (dlog) dlog.vjezbe.forEach((z) => { if (doneEx(z)) { lc[z.id] = (lc[z.id] || 0) + 1; if (z.zamj) lc[z.zamj] = (lc[z.zamj] || 0) + 1; } });
       const planCnt = {}; days[di] && days[di].vj.forEach((x) => { planCnt[x.id] = (planCnt[x.id] || 0) + 1; });
       const extra = dlog ? dlog.vjezbe.filter((z, k) => doneEx(z) && dlog.vjezbe.slice(0, k).filter((y) => y.id === z.id && doneEx(y)).length >= (planCnt[z.id] || 0)) : [];
       const d = days[di], base = P.dani[di], bidx = base.vj.map((b, k) => k).filter((k) => !FS.applyWeek(P, week, di, base.vj[k]).skip);
@@ -64,6 +64,7 @@
       const exOpts = S.exercises().map((e) => [e.id, `${e.grupa} · ${e.naziv}`]);
       /* od 5. sedmice: ako za ovu sedmicu nema upisanog plana, prijedlog su serije, ponavljanja i kg iz 3. sedmice (njen plan ili ono što je klijentica stvarno digla) */
       pend = [];
+      const ssLab = FS.ssLabels ? FS.ssLabels(days[di] ? days[di].vj : []) : [];
       const proslo = !!(kl && (dlog || week < FS.weekZaDatum(kl, P, FS.today())));
       const iz3 = (b) => {
         if (week < 5 || proslo || !b || (b.wo && b.wo[week])) return null;
@@ -95,21 +96,25 @@
           const chip = stc === null ? h`<span class="chip" style="background:#f3ead9;color:#8a6a2a">Nova</span>` : stc === true ? h`<span class="chip" style="background:#e4f4ea;color:#2f8f5b">✓ Urađeno</span>` : stc === false ? h`<span class="chip" style="background:#fbe5e3;color:#c0392b">✕ Nije urađeno</span>` : '';
           const hint = sg ? 'Prijedlog iz 3. sedmice. Promijeni ako treba i klikni „Sačuvaj“.' : pk && !pk.manual ? 'Prijedlog kg: ' + sug + ' (' + pk.txt + ')' : (!pk && x.pct && sug ? 'Prijedlog kg: ' + sug : '');
           return h`<div class="card" style="${stc === true ? 'border-left:4px solid #3aa76d' : stc === false ? 'border-left:4px solid #d9534f' : ''}">
-            <div class="row between" style="align-items:flex-start;gap:8px"><a href="#/vjezba/${x.id}" class="grow"><b style="color:var(--cream);font-size:17px">${e.naziv}</b></a>${chip}</div>
+            <div class="row between" style="align-items:flex-start;gap:8px"><a href="#/vjezba/${x.id}" class="grow">${ssLab[xi] ? h`<span class="mx-ss">Superset ${ssLab[xi]}</span>` : ''}<b style="color:var(--cream);font-size:17px">${e.naziv}</b></a>${chip}</div>
             ${x.n ? h`<div class="small" style="color:var(--beige)">${x.n}</div>` : ''}${x.ds ? h`<div class="mt-s"><span class="chip on">${x.tag === 'pump' ? 'Pump: drop set na zadnjoj seriji' : 'Drop set na zadnjoj seriji'}</span></div>` : ''}
             ${b ? h`<div class="mt-s" style="padding:10px;border-radius:12px;background:#fff;border:1px solid #f0d9de"><div class="row between"><b class="small" style="letter-spacing:.06em">PLAN · SEDMICA ${week}</b>${pa ? h`<span class="small muted">pauza ${pz(pa)}</span>` : ''}</div>
               <div class="grid3 mt-s"><label class="field" style="margin:0"><span>Serije</span><input data-act="wos" data-i="${bi}" inputmode="numeric" value="${sg ? sg.s : x.s}"></label><label class="field" style="margin:0"><span>Ponavljanja</span><input data-act="wor" data-i="${bi}" value="${sg ? sg.r : x.r}"></label><label class="field" style="margin:0"><span>Kg</span><input data-act="wok" data-i="${bi}" inputmode="decimal" value="${sg ? (sg.kg || sug || '') : (x.kgw > 0 ? x.kgw : (sug || ''))}" placeholder="—"></label></div>
               ${hint ? h`<div class="small mt-s" style="color:#b07a2a">${hint}</div>` : ''}</div>` : h`<div class="small mt-s"><b>${x.s} × ${x.r}</b>${sug ? ' · ' + sug + ' kg' : ''}</div>`}
             ${dlog && stc !== null ? h`<div class="mt-s" style="padding:10px;border-radius:12px;background:${ser.length ? '#eef8f1' : '#fbf1f0'}"><b class="small" style="letter-spacing:.06em">URAĐENO · ${FS.fmtDate(dlog.datum)}</b>${ser.length ? h`<div class="mt-s">${ser.map((z, si) => h`<div class="row between small" style="padding:3px 0;border-top:${si ? '1px solid #dcefe3' : '0'}"><span>${si + 1}. serija</span><b>${z.kg ? z.kg + ' kg × ' : ''}${z.rep || 0} pon.</b></div>`)}</div>` : h`<div class="small mt-s">Ovu vježbu nije upisala.</div>`}</div>` : ''}
+            ${b ? h`<div class="row mt-s" style="gap:8px;flex-wrap:wrap"><button class="btn sm ${b.ssn ? 'mx-on' : ''}" data-act="xss" data-i="${bi}">🔗 ${b.ssn ? 'U supersetu sa sljedećom' : 'Superset sa sljedećom'}</button><button class="btn sm" data-act="izbaci" data-i="${bi}" style="color:#c0392b;border-color:#f0c8c3">🗑 Izbaci vježbu</button></div>` : ''}
             ${b ? h`<details class="mt-s"><summary style="cursor:pointer"><b>Više opcija</b> <span class="small muted">(zamjena, redoslijed, pauza, napomena, sve sedmice)</span></summary>
               <div class="row mt-s"><select data-act="xe" data-i="${bi}" class="grow">${opts(exOpts, b.id)}</select><button class="icon-btn" data-act="xup" data-i="${bi}" aria-label="Gore">↑</button><button class="icon-btn" data-act="xdn" data-i="${bi}" aria-label="Dolje">↓</button><button class="icon-btn" data-act="rm" data-i="${bi}" aria-label="Ukloni">✕</button></div>
               <div class="card flat mt-s" style="padding:10px"><b class="small">Zamijeni vježbu samo za sedmicu ${week}</b><div class="small muted">Ostale sedmice ostaju iste. Gornji izbor mijenja vježbu u svim sedmicama.</div><select data-act="xwe" data-i="${bi}" class="mt-s" style="width:100%">${opts(exOpts, x.id)}</select></div>
               <div class="small mt-s"><b>Za sve sedmice</b> (osnovni plan programa)</div><div class="grid3"><label class="field" style="margin:0"><span>Serije</span><input data-act="xs" data-i="${bi}" inputmode="numeric" value="${b.s}"></label><label class="field" style="margin:0;grid-column:span 2"><span>Ponavljanja</span><input data-act="xr" data-i="${bi}" value="${b.r}" maxlength="30"></label></div>
               <div class="grid2 mt-s"><label class="field" style="margin:0"><span>Pauza (s)</span><input data-act="xp" data-i="${bi}" inputmode="numeric" placeholder="auto" value="${(b.fix || b.pfix) && b.p != null && b.p !== 0 ? b.p : ''}"></label><label class="check" style="margin:0;align-self:end"><input type="checkbox" data-act="xds" data-i="${bi}" ${b.ds ? 'checked' : ''}><span>Drop set</span></label></div>
               <label class="check mt-s"><input type="checkbox" data-act="xpump" data-i="${bi}" ${b.pump ? 'checked' : ''}><span>Pump vježba (15–25 ponavljanja u pump sedmici)</span></label>
-              <input class="mt-s" data-act="xn" data-i="${bi}" value="${b.n || ''}" placeholder="Napomena uz vježbu" maxlength="120"></details>` : ''}</div>`;
+              <input class="mt-s" data-act="xn" data-i="${bi}" value="${b.n || ''}" placeholder="Napomena uz vježbu" maxlength="120">
+              <div class="card flat mt-s" style="padding:10px"><b class="small">Zamjene koje klijentica smije izabrati</b><div class="small muted">Ako je sprava zauzeta, u treningu klikne „Zamijeni“ i bira jednu od ovih.</div>
+                ${[0, 1, 2].map((k) => h`<select data-act="xalt" data-i="${bi}" data-k="${k}" class="mt-s" style="width:100%">${opts([['', '–'], ...exOpts], (b.alt || [])[k] || '')}</select>`)}</div></details>` : ''}</div>`;
         })}
         ${extra.length ? h`<h3 style="margin:14px 0 6px">Dodala sama</h3>${extra.map((z) => { const e = S.ex(z.id) || { naziv: z.id }; return h`<div class="card" style="border-left:4px solid #e0a030;background:#fff7e6"><a href="#/vjezba/${z.id}"><b style="font-size:17px">${e.naziv}</b></a> <span class="chip on">Dodala sama</span>${z.serije.filter((x) => +x.rep > 0 || +x.kg > 0).map((x, si) => h`<div class="setrow"><span class="n">${si + 1}</span><input readonly value="${x.kg || ''}"><input readonly value="${x.rep || ''}"><button class="ok on" type="button" tabindex="-1" aria-hidden="true">✓</button></div>`)}</div>`; })}` : ''}
+        ${(() => { const sk = base.vj.map((b, k) => [b, k]).filter(([b]) => b.wo && b.wo[week] && b.wo[week].skip); return sk.length ? h`<div class="card flat"><b class="small">Izbačeno samo iz sedmice ${week}</b>${sk.map(([b, k]) => h`<div class="row between mt-s"><span class="small">${(S.ex(b.id) || { naziv: b.id }).naziv}</span><button class="btn sm" data-act="vrati" data-i="${k}">Vrati</button></div>`)}</div>` : ''; })()}
         <button class="btn block mb" data-act="add">+ Dodaj vježbu</button>
         <button class="btn primary block" data-act="save" ${dirty || pend.length ? '' : 'disabled'}>Sačuvaj izmjene</button>`;
     };
@@ -137,6 +142,17 @@
       'input:wos': (t) => wo(t, 's'), 'input:wor': (t) => wo(t, 'r'), 'input:wok': (t) => wo(t, 'kg'),
       'click:xup': (t) => { const a = P.dani[di].vj, i = +t.dataset.i; if (i > 0) { [a[i - 1], a[i]] = [a[i], a[i - 1]]; mark(); draw(); } },
       'click:xdn': (t) => { const a = P.dani[di].vj, i = +t.dataset.i; if (i < a.length - 1) { [a[i + 1], a[i]] = [a[i], a[i + 1]]; mark(); draw(); } },
+      'click:xss': (t) => { const x = B(t), i = +t.dataset.i; if (!x.ssn && i >= P.dani[di].vj.length - 1) { FS.toast('Ovo je zadnja vježba. Superset se pravi sa sljedećom vježbom.'); return; } x.ssn = !x.ssn; if (!x.ssn) delete x.ssn; mark(); draw(); },
+      'change:xalt': (t) => { const x = B(t), a = (x.alt || ['', '', '']).slice(0, 3); while (a.length < 3) a.push(''); a[+t.dataset.k] = t.value; x.alt = a.filter(Boolean); if (!x.alt.length) delete x.alt; mark(); },
+      'click:izbaci': (t) => {
+        const i = +t.dataset.i, x = P.dani[di].vj[i], nm = (S.ex(x.id) || { naziv: x.id }).naziv;
+        FS.openSheet(h`<h2>Izbaci vježbu</h2><p>${nm}</p><button class="btn primary block" data-act="izW">Samo iz sedmice ${week}</button><button class="btn block mt-s" data-act="izS" style="color:#c0392b">Iz svih sedmica</button><button class="btn block mt-s" data-act="izN">Odustani</button>`, (sh) => bind(sh, {
+          'click:izW': () => { if (P.dani[di].vj.filter((y) => !(y.wo && y.wo[week] && y.wo[week].skip)).length < 2) { FS.toast('Dan mora imati barem jednu vježbu.'); return; } x.wo = x.wo || {}; x.wo[week] = { ...(x.wo[week] || {}), skip: true }; pend = pend.filter((z) => z.bi !== i); FS.closeSheet(); mark(); draw(); FS.toast('Izbačeno iz sedmice ' + week + '. Klikni „Sačuvaj izmjene“.'); },
+          'click:izS': () => { if (P.dani[di].vj.length < 2) { FS.toast('Dan mora imati barem jednu vježbu.'); return; } P.dani[di].vj.splice(i, 1); pend = []; FS.closeSheet(); mark(); draw(); FS.toast('Izbačeno iz svih sedmica. Klikni „Sačuvaj izmjene“.'); },
+          'click:izN': () => FS.closeSheet()
+        }));
+      },
+      'click:vrati': (t) => { const x = P.dani[di].vj[+t.dataset.i]; if (x && x.wo && x.wo[week]) { delete x.wo[week].skip; if (!Object.keys(x.wo[week]).length) delete x.wo[week]; if (!Object.keys(x.wo).length) delete x.wo; } mark(); draw(); },
       'click:rm': (t) => { if (P.dani[di].vj.length < 2) { FS.toast('Dan mora imati barem jednu vježbu.'); return; } P.dani[di].vj.splice(+t.dataset.i, 1); mark(); draw(); },
       'click:add': () => {
         let qs = '';

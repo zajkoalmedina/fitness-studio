@@ -35,7 +35,14 @@
   const list = (userId) => (Store.db.chat = Store.db.chat || []).filter((m) => m.userId === userId).sort((a, b) => a.ts - b.ts);
   const unread = (me, userId) => (Store.db.chat || []).filter((m) => m.from !== me && !m.read && (!userId || m.userId === userId)).length;
   const markRead = (me, userId) => { let ch = false; (Store.db.chat || []).forEach((m) => { if (m.userId === userId && m.from !== me && !m.read) { m.read = true; ch = true; } }); if (ch) Store.save(); };
-  FS.chat = { list, unread, markRead };
+  /* pošalji poruku izvana (npr. video iz treninga ili brza poruka trenerice) */
+  const posalji = async ({ userId, from, tekst, blob, kind, dur }) => {
+    const m = { id: uid(), userId, from, ts: Date.now(), tekst: String(tekst || '').trim().slice(0, 1500), read: false };
+    if (blob) { if (blob.size > MAX_VIDEO) return false; const id = (FS.media ? userId + '/' : '') + 'm_' + uid(); try { await MEDIA.put(id, blob); } catch (e) { return false; } m.media = { id, kind: kind || 'video', mime: blob.type || '', size: blob.size, dur: dur || 0 }; }
+    if (!m.tekst && !m.media) return false;
+    (Store.db.chat = Store.db.chat || []).push(m); Store.save(); if (FS.refreshNav) FS.refreshNav(); return true;
+  };
+  FS.chat = { list, unread, markRead, posalji };
 
   const pickMime = (kinds) => { for (const k of kinds) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(k)) return k; } catch (e) { /* ignoriši */ } } return ''; };
   const fmtT = (s) => String(Math.floor(s / 60)) + ':' + String(Math.floor(s % 60)).padStart(2, '0');

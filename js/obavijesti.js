@@ -24,9 +24,12 @@
     const r = t0(el, p, q);
     if (q && q.tab && q.tab !== 'pregled') return r;
     const all = FS.obavijesti(), nov = all.filter((e) => e.ts > seen()), card = h`<div class="card"><div class="row between"><h3 style="margin:0">Obavijesti${nov.length ? ' (' + nov.length + ' novo)' : ''}</h3>${nov.length ? h`<button class="btn sm" data-obav="1">Označi viđeno</button>` : ''}</div>
-      ${all.length ? all.slice(0, 12).map((e) => h`<a class="ex" href="#/trener/klijentica/${e.userId}" style="${e.ts > seen() ? '' : 'opacity:.6'}"><div class="ph" style="font-size:20px">${e.ikona}</div><div class="grow"><b>${e.txt}</b><div class="small">${vr(e.ts)}</div></div></a>`) : h`<p class="muted" style="margin:8px 0 0">Još nema aktivnosti klijenata.</p>`}</div>`;
+      ${(() => { const row = (e) => h`<a class="ex" href="#/trener/klijentica/${e.userId}" style="${e.ts > seen() ? '' : 'opacity:.6'}"><div class="ph" style="font-size:20px">${e.ikona}</div><div class="grow"><b>${e.txt}</b><div class="small">${vr(e.ts)}</div></div></a>`;
+        return all.length ? h`${all.slice(0, 4).map(row)}${all.length > 4 ? h`<details><summary class="small" style="cursor:pointer;color:var(--rose-2);padding:6px 0">Prikaži još ${Math.min(all.length, 20) - 4}</summary>${all.slice(4, 20).map(row)}</details>` : ''}` : h`<p class="muted" style="margin:8px 0 0">Još nema aktivnosti klijenata.</p>`; })()}</div>`;
     const tiles = FS.panelAlati ? FS.panelAlati().s : '', first = el.querySelector('.stats');
-    if (first) first.insertAdjacentHTML('beforebegin', tiles + card.s); else el.insertAdjacentHTML('afterbegin', tiles + card.s);
+    if (FS.mxAuto) FS.mxAuto();
+    const pz = (FS.mxPaznja ? FS.mxPaznja().s : '') + (FS.mxIzazovTrener ? FS.mxIzazovTrener().s : '') + (FS.mxAutoCard ? FS.mxAutoCard().s : '');
+    if (first) first.insertAdjacentHTML('beforebegin', pz + card.s + tiles); else { const sg = el.querySelector('.seg, .tabs, .chips'); if (sg) sg.insertAdjacentHTML('afterend', pz + card.s + tiles); else el.insertAdjacentHTML('afterbegin', pz + card.s + tiles); }
     return r;
   };
   document.addEventListener('click', (e) => {

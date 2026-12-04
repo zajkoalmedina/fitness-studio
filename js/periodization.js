@@ -92,6 +92,7 @@
   /* primjenjuje sedmicu i dan na jednu vježbu iz programa; vraća {s, r, n, pct} */
   FS.applyWeek = (p, week, dayIdx, x0) => {
     let x = x0, ov = {};
+    if (x0.wo && x0.wo[week] && x0.wo[week].skip) return { s: x0.s, r: x0.r, pct: null, tag: '', skip: true };   /* trenerica je izbacila vježbu samo iz ove sedmice */
     if (x0.kw && x0.kw.length) {   /* vježba se po sedmicama mijenja (vrsta kardija, teža varijanta pokreta) */
       const k = x0.kw[(Math.max(1, week | 0) - 1) % x0.kw.length];
       if (k.skip) return { s: x0.s, r: x0.r, pct: null, tag: '', skip: true };

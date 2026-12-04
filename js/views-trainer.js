@@ -22,8 +22,8 @@
       const week = Store.db.logs.filter((l) => l.datum >= wk && l.datum <= wkEnd).length;
       const monthly = kl.filter((u) => u.aktivan !== false && u.paket).reduce((s, u) => s + (FS.paketi().find((x) => x.id === u.paket) || { cijena: 0 }).cijena, 0);
       const sales = Store.db.kupovine.reduce((s, k) => s + (k.iznos || 0), 0);
-      const recent = Store.db.logs.slice().sort((a, b) => (a.datum < b.datum ? 1 : -1)).slice(0, 8);
-      body = h`<div class="stats"><div class="stat"><b>${kl.filter((u) => u.aktivan !== false).length}</b><span>aktivnih klijenata</span></div><div class="stat"><b>${week}</b><span>treninga ove sedmice</span></div><div class="stat"><b>${newCount()}</b><span>novih upita</span></div></div>
+      const recent = Store.db.logs.slice().sort((a, b) => (a.datum < b.datum ? 1 : -1)).slice(0, 5);
+      body = h`<div class="stats ${FS.mxPaznja ? 'mx-hide' : ''}"><div class="stat"><b>${kl.filter((u) => u.aktivan !== false).length}</b><span>aktivnih klijenata</span></div><div class="stat"><b>${week}</b><span>treninga ove sedmice</span></div><div class="stat"><b>${newCount()}</b><span>novih upita</span></div></div>
         ${config.demo ? h`<div class="demo-bar">Iznosi su procjena iz demo podataka, bez stvarnih uplata</div>` : ''}
         <div class="grid2"><div class="card"><div class="small">Coaching mjesečno</div><div class="big" style="font-size:30px">${monthly} ${config.valuta}</div></div><div class="card"><div class="small">Prodaja programa</div><div class="big" style="font-size:30px">${sales} ${config.valuta}</div></div></div>
         <h3>Nedavna aktivnost</h3>
